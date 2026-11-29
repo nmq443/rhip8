@@ -161,8 +161,9 @@ impl CPU {
                     self.v[0xF] = !borrow as u8;
                 }
                 0x6 => {
-                    self.v[x] = self.v[x] >> 1;
-                    self.v[0x0F] = self.v[x] & 0x1;
+                    let lsb = self.v[y] & 0x1;
+                    self.v[x] = self.v[y] >> 1;
+                    self.v[0x0F] = lsb;
                 }
                 0x7 => {
                     let (sub, borrow) = self.v[y].overflowing_sub(self.v[x]);
@@ -170,8 +171,9 @@ impl CPU {
                     self.v[0x0F] = !borrow as u8;
                 }
                 0xE => {
+                    let msb = self.v[x] >> 7;
                     self.v[x] = self.v[x] << 1;
-                    self.v[0x0F] = self.v[x] >> 7;
+                    self.v[0x0F] = msb;
                 }
                 _ => {}
             },
@@ -246,7 +248,7 @@ impl CPU {
                     }
                     0x29 => {
                         let digit = self.v[x] as u16;
-                        self.i = FONT_BASE + (self.v[x] & 0xF) as u16 * 5;
+                        self.i = FONT_BASE +  digit * 5;
                     }
                     0x33 => {
                         self.memory[self.i as usize] = self.v[x] / 100;
