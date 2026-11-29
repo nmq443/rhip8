@@ -1,14 +1,33 @@
 use rhip8::cpu::{CPU, DISPLAY_HEIGHT, DISPLAY_WIDTH};
 use sdl3::event::Event;
-use sdl3::keyboard::Keycode;
+use sdl3::keyboard::{Keycode, Scancode};
 use sdl3::pixels::PixelFormat;
 use sdl3::render::ScaleMode;
 use sdl3::render::TextureAccess;
 use std::time::Duration;
 
+const KEYMAP: [Scancode; 16] = [
+    Scancode::X,  // 0x0
+    Scancode::_1, // 0x1
+    Scancode::_2, // 0x2
+    Scancode::_3, // 0x3z
+    Scancode::Q,  // 0x4
+    Scancode::W,  // 0x5
+    Scancode::E,  // 0x6
+    Scancode::A,  // 0x7
+    Scancode::S,  // 0x8
+    Scancode::D,  // 0x9
+    Scancode::Z,  // 0xA
+    Scancode::C,  // 0xB
+    Scancode::_4, // 0xC
+    Scancode::R,  // 0xD
+    Scancode::F,  // 0xE
+    Scancode::V,  // 0xF
+];
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut cpu = CPU::new();
-    let err = cpu.load_rom_from_file("roms/3-corax+.ch8");
+    let err = cpu.load_rom_from_file("roms/6-keypad.ch8");
     if err.is_ok() {
         const SCALE: u32 = 10;
 
@@ -45,6 +64,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         keycode: Some(Keycode::Escape),
                         ..
                     } => break 'running,
+                    Event::KeyDown { scancode: Some(sc), repeat: false, .. } => {
+                        if let Some(i) = KEYMAP.iter().position(|&k| k == sc) {
+                            cpu.keyboard[i] = true;
+                            println!("{} is pressed", i)
+                        }
+                    }
+                    Event::KeyUp { scancode: Some(sc), .. } => {
+                        if let Some(i) = KEYMAP.iter().position(|&k| k == sc) {
+                            cpu.keyboard[i] = false;
+                            println!("{} is released", i)
+                        }
+                    }
                     _ => {}
                 }
             }
