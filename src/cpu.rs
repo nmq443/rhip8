@@ -212,7 +212,7 @@ impl CPU {
                     }
                 }
             }
-            0xE => match kk {
+            0xE => match n {
                 0xE => {
                     if self.keyboard[self.v[x] as usize] {
                         self.pc += 2;
