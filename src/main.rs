@@ -27,9 +27,10 @@ const KEYMAP: [Scancode; 16] = [
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut cpu = CPU::new();
-    let err = cpu.load_rom_from_file("roms/6-keypad.ch8");
+    let err = cpu.load_rom_from_file("roms/5-quirks.ch8");
     if err.is_ok() {
-        const SCALE: u32 = 10;
+        const SCALE: u32 = 20;
+        const CYCLES_PER_FRAME: usize = 10; // 10 cycles per frame, 60 fps -> 600 cycles per second
 
         let sdl_context = sdl3::init()?;
         let video_subsystem = sdl_context.video()?;
@@ -64,13 +65,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         keycode: Some(Keycode::Escape),
                         ..
                     } => break 'running,
-                    Event::KeyDown { scancode: Some(sc), repeat: false, .. } => {
+                    Event::KeyDown {
+                        scancode: Some(sc),
+                        repeat: false,
+                        ..
+                    } => {
                         if let Some(i) = KEYMAP.iter().position(|&k| k == sc) {
                             cpu.keyboard[i] = true;
                             println!("{} is pressed", i)
                         }
                     }
-                    Event::KeyUp { scancode: Some(sc), .. } => {
+                    Event::KeyUp {
+                        scancode: Some(sc), ..
+                    } => {
                         if let Some(i) = KEYMAP.iter().position(|&k| k == sc) {
                             cpu.keyboard[i] = false;
                             println!("{} is released", i)
@@ -97,9 +104,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             canvas.copy(&texture, None, None)?;
             canvas.present();
 
-            cpu.step();
+            for _ in 0..CYCLES_PER_FRAME {
+                cpu.step();
+            }
 
-            std::thread::sleep(Duration::from_millis(16));
+            std::thread::sleep(Duration::from_millis(16)); // 60 fps
         }
     }
 
