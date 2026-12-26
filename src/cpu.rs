@@ -44,7 +44,7 @@ impl CPU {
     pub fn new() -> Self {
         let mut memory = [0u8; 4096];
         let base_addr = FONT_BASE as usize;
-        memory[base_addr..base_addr+FONT.len()].copy_from_slice(&FONT);
+        memory[base_addr..base_addr + FONT.len()].copy_from_slice(&FONT);
 
         Self {
             v: [0; 16],
@@ -56,7 +56,7 @@ impl CPU {
             display: [false; 64 * 32],
             keyboard: [false; 16],
             sound_timer: 0,
-            delay_timer: 0
+            delay_timer: 0,
         }
     }
 
@@ -225,50 +225,53 @@ impl CPU {
                 }
                 _ => {}
             },
-            0xF => {
-                match kk {
-                    0x7 => {
-                        self.v[x] = self.delay_timer;
-                    }
-                    0xA => {
-                        if let Some(key) = self.keyboard.iter().position(|&k| k) {
-                            self.v[x] = key as u8;
-                        } else {
-                            self.pc -= 2;
-                        }
-                    }
-                    0x15 => {
-                        self.delay_timer = self.v[x];
-                    }
-                    0x18 => {
-                        self.sound_timer = self.v[x];
-                    }
-                    0x1E => {
-                        self.i = self.i.wrapping_add(self.v[x] as u16);
-                    }
-                    0x29 => {
-                        let digit = self.v[x] as u16;
-                        self.i = FONT_BASE +  digit * 5;
-                    }
-                    0x33 => {
-                        self.memory[self.i as usize] = self.v[x] / 100;
-                        self.memory[self.i as usize + 1] = (self.v[x] / 10) % 10;
-                        self.memory[self.i as usize + 2] = self.v[x] % 10;
-                    }
-                    0x55 => {
-                        for idx in 0..=x {
-                            self.memory[self.i as usize + idx] = self.v[idx];
-                        }
-                    }
-                    0x65 => {
-                        for idx in 0..=x {
-                            self.v[idx] = self.memory[self.i as usize + idx];
-                        }
-                    }
-                    _ => {}
+            0xF => match kk {
+                0x7 => {
+                    self.v[x] = self.delay_timer;
                 }
-            }
+                0xA => {
+                    if let Some(key) = self.keyboard.iter().position(|&k| k) {
+                        self.v[x] = key as u8;
+                    } else {
+                        self.pc -= 2;
+                    }
+                }
+                0x15 => {
+                    self.delay_timer = self.v[x];
+                }
+                0x18 => {
+                    self.sound_timer = self.v[x];
+                }
+                0x1E => {
+                    self.i = self.i.wrapping_add(self.v[x] as u16);
+                }
+                0x29 => {
+                    let digit = self.v[x] as u16;
+                    self.i = FONT_BASE + digit * 5;
+                }
+                0x33 => {
+                    self.memory[self.i as usize] = self.v[x] / 100;
+                    self.memory[self.i as usize + 1] = (self.v[x] / 10) % 10;
+                    self.memory[self.i as usize + 2] = self.v[x] % 10;
+                }
+                0x55 => {
+                    for idx in 0..=x {
+                        self.memory[self.i as usize + idx] = self.v[idx];
+                    }
+                }
+                0x65 => {
+                    for idx in 0..=x {
+                        self.v[idx] = self.memory[self.i as usize + idx];
+                    }
+                }
+                _ => {}
+            },
             _ => panic!("unimplemented opcode: {:#06x}", opcode),
         }
+    }
+
+    pub fn tick_timers(&mut self) {
+        self.sound_timer = self.sound_timer.saturating_sub(1);
+        self.delay_timer = self.delay_timer.saturating_sub(1);
     }
 }

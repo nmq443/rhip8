@@ -1,4 +1,6 @@
 use rhip8::cpu::{CPU, DISPLAY_HEIGHT, DISPLAY_WIDTH};
+use rhip8::squarewave::SquareWave;
+use sdl3::audio::{AudioFormat, AudioSpec};
 use sdl3::event::Event;
 use sdl3::keyboard::{Keycode, Scancode};
 use sdl3::pixels::PixelFormat;
@@ -6,6 +8,8 @@ use sdl3::render::ScaleMode;
 use sdl3::render::TextureAccess;
 use std::env;
 use std::process;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 const KEYMAP: [Scancode; 16] = [
@@ -37,7 +41,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut cpu = CPU::new();
     cpu.load_rom_from_file(rom_path)?;
-    
+
     const SCALE: u32 = 20;
     const CYCLES_PER_FRAME: usize = 10; // 10 cycles per frame, 60 fps -> 600 cycles per second
 
@@ -61,6 +65,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         DISPLAY_HEIGHT as u32,
     )?;
     texture.set_scale_mode(ScaleMode::Nearest);
+
+    let audio_subsystem = sdl_context.audio()?;
+    let source_freq = 44100;
+    let source_spec = AudioSpec {
+        freq: Some(source_freq),
+        channels: Some(1),
+        format: Some(AudioFormat::f32_sys()),
+    };
+    let buzzer_flag = Arc::new(AtomicBool::new(false));
+    let device = audio_subsystem.open_playback_stream(
+        &source_spec,
+        SquareWave {
+            phase_inc: 440.0 / source_freq as f32,
+            phase: 0.0,
+            volume: 0.25,
+            buffer: Vec::with_capacity(100),
+            buzzer_flag: Arc::clone(&buzzer_flag),
+        },
+    )?;
+    device.resume().expect("Failed to start playback");
 
     let mut rgba = vec![0u8; DISPLAY_WIDTH * DISPLAY_HEIGHT * 4];
     let pitch = DISPLAY_WIDTH * 4;
@@ -116,6 +140,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for _ in 0..CYCLES_PER_FRAME {
             cpu.step();
         }
+        cpu.tick_timers();
+
+        buzzer_flag.store(cpu.sound_timer > 0, std::sync::atomic::Ordering::Relaxed);
 
         std::thread::sleep(Duration::from_millis(16)); // 60 fps
     }

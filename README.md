@@ -35,6 +35,7 @@ Passes these test ROMs:
 - [x] corax+ opcode test
 - [x] flags test
 - [x] keypad test (6-keypad)
+- [x] beep test
 
 ## Project Layout
 - `src/cpu.rs`: fetch/decode/execute, memory, registers
