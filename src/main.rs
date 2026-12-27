@@ -13,6 +13,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 const KEYMAP: [Scancode; 16] = [
+    // 16 because chip-8's keyboard has 16 keys
     Scancode::X,  // 0x0
     Scancode::_1, // 0x1
     Scancode::_2, // 0x2
@@ -67,7 +68,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     texture.set_scale_mode(ScaleMode::Nearest);
 
     let audio_subsystem = sdl_context.audio()?;
-    let source_freq = 44100;
+    let source_freq = 44100; // desired audio sampling frequency, but sdl3 will modify it if it is different from the physical device (usually 44100hz or 48000hz)
     let source_spec = AudioSpec {
         freq: Some(source_freq),
         channels: Some(1),
@@ -77,10 +78,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let device = audio_subsystem.open_playback_stream(
         &source_spec,
         SquareWave {
-            phase_inc: 440.0 / source_freq as f32,
+            phase_inc: 440.0 / source_freq as f32, // 440hz is tone frequency of the 'beep'
             phase: 0.0,
             volume: 0.25,
-            buffer: Vec::with_capacity(100),
+            buffer: Vec::with_capacity(100), // 100 is just placeholder, we don't know how much bytes will sdl3 request
             buzzer_flag: Arc::clone(&buzzer_flag),
         },
     )?;
@@ -123,7 +124,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let display = &cpu.display;
         for y in 0..DISPLAY_HEIGHT {
             for x in 0..DISPLAY_WIDTH {
-                let idx = (y * DISPLAY_WIDTH + x) * 4;
+                let idx = (y * DISPLAY_WIDTH + x) * 4; // 4 is size of rbga vector
                 if display[y * DISPLAY_WIDTH + x] {
                     rgba[idx..idx + 4].copy_from_slice(&[255, 255, 255, 255]);
                 } else {
